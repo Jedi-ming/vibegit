@@ -37,6 +37,6 @@ cd vibegit
 - **AI / Vibe Coding**: session timelines, deduplicated checkpoints, local dirty snapshots without index mutation, cross-machine dirty snapshot upload and restore, CAS rewind and safety branches, AI provenance notes without raw prompts, risk scanning and sensitive-file filtering in context bundles.
 - **Concurrency and crash recovery**: 4-process atomic issue/PR number allocation, notes concurrency, simultaneous PR merges, CI cancellation, merge queue restart recovery, Webhook outbox lease recovery, push event exactly-once processing, online backup via `VACUUM INTO`.
 
-## GitHub Actions note
+## Continuous integration
 
-Repository verification scripts are self-contained and run anywhere with Node.js >= 24 and Git. Workflow YAML templates can be added under `.github/workflows/` by a repository maintainer whose GitHub token has the `workflow` OAuth scope; GitHub intentionally blocks pushing workflow files with a token that only has `repo` scope.
+GitHub Actions runs the full suite and contract checks on `ubuntu-latest` and `macos-latest` with Node.js 24 and 26, plus a dedicated Docker build and non-root / persistence smoke job (`scripts/docker-smoke.sh`). The script skips cleanly when Docker is unavailable locally.

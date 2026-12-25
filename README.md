@@ -5,6 +5,7 @@
 **Git-native code hosting built for the AI coding era.**  
 **Checkpoint AI work. Trace every change. Rewind safely.**
 
+[![CI](https://github.com/Jedi-ming/vibegit/actions/workflows/ci.yml/badge.svg)](https://github.com/Jedi-ming/vibegit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Node.js >= 24](https://img.shields.io/badge/Node.js-%3E%3D24-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Zero runtime npm deps](https://img.shields.io/badge/runtime_npm_deps-0-8b5cf6)](package.json)
@@ -351,7 +352,6 @@ Not without isolating CI and reviewing multi-tenant hardening. The built-in CI `
 Planned high-value directions (ideas and PRs welcome):
 
 - Optional container-isolated CI runner (`docker`/`podman` worker profile) and external runner worker mode
-- Optional GitHub Actions workflow templates (`.github/workflows`) once repository maintainer enables them
 - Automatic agent pre-edit checkpoint hooks for popular coding clients
 - Cross-repository code search index and more granular branch rulesets
 
