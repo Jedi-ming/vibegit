@@ -41,6 +41,6 @@ cd vibegit
 
 GitHub Actions runs on every push to `main` and every pull request: see the [Actions dashboard](https://github.com/Jedi-ming/vibegit/actions) and the README CI badge.
 
-- **Test matrix**: `ubuntu-latest` and `macos-latest` × Node.js 24 and 26, running contract checks and the full 35-test suite. Linux runners have no OS user gecos identity, so server and test Git environments supply an isolated fallback `[user]` identity in `empty-gitconfig` (overridable by repo-local config or `-c`).
+- **Test matrix**: `ubuntu-latest` and `macos-13` (Intel x64 pool; `macos-latest` arm64 pool can hit multi-hour/15-min capacity cancellations) × Node.js 24 and 26, running contract checks and the full 35-test suite. Linux runners have no OS user gecos identity, so server and test Git environments supply an isolated fallback `[user]` identity in `empty-gitconfig` (overridable by repo-local config or `-c`).
 - **Docker smoke**: builds the image and runs `scripts/docker-smoke.sh` to verify non-root UID `10001`, anonymous public clone, authenticated push, and data persistence across container restart.
 - **Release images**: `.github/workflows/docker-publish.yml` builds multi-arch `linux/amd64` and `linux/arm64` images and pushes them to `ghcr.io/jedi-ming/vibegit` on `v*` tags or manual dispatch.
