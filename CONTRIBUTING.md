@@ -16,6 +16,18 @@ npm test
 npm run test:contracts
 ```
 
+## Optional Docker smoke test
+
+If Docker (with the Compose plugin) is installed and the daemon is running, you can run an end-to-end container smoke test:
+
+```bash
+./scripts/docker-smoke.sh
+```
+
+It builds the `Dockerfile`, starts `docker-compose.yml` on a random local port, polls `/healthz`, checks the container runs as non-root, creates a public test repository through the API, and performs one anonymous `git clone` from the host. Containers, the volume and temporary directories are always removed on exit (success or failure). The script exits `0` with a skip message when Docker or the daemon is unavailable, and it is never required by `npm test`.
+
+Stop any existing `vibegit` container first, since `docker-compose.yml` fixes `container_name: vibegit`.
+
 ## Ground rules for tests
 
 - Never modify a developer's global Git configuration, global credential helpers, SSH config, or OS Keychain in tests.
