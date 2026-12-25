@@ -544,7 +544,9 @@ function currentSessionInfo() {
 async function localCheckpoint(flags = {}, slug = '') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vg-index-'));
   try {
-    const env = { GIT_INDEX_FILE: path.join(dir, 'index') };
+    const userName = localGit(['config', 'user.name'], { allowError: true }).stdout.trim() || 'VibeGit Checkpoint';
+    const userEmail = localGit(['config', 'user.email'], { allowError: true }).stdout.trim() || 'checkpoint@vibegit.local';
+    const env = { GIT_INDEX_FILE: path.join(dir, 'index'), GIT_AUTHOR_NAME: userName, GIT_AUTHOR_EMAIL: userEmail, GIT_COMMITTER_NAME: userName, GIT_COMMITTER_EMAIL: userEmail };
     const headR = localGit(['rev-parse', '--verify', 'HEAD'], { allowError: true });
     const head = headR.code === 0 ? headR.stdout.trim() : '';
     localGit(head ? ['read-tree', head] : ['read-tree', '--empty'], { env });

@@ -130,6 +130,25 @@ docker compose exec vibegit cat /data/initial-admin-password.txt
 
 Open **http://localhost:3000**. Compose binds host port to `127.0.0.1:3000` by default (`VIBEGIT_BIND_ADDRESS` can override). The container runs as non-root UID `10001`, persists everything in a named volume at `/data`, includes a `/healthz` healthcheck and runs `init: true` for child-process reaping.
 
+### Run the prebuilt public image (no build step)
+
+Multi-arch (`linux/amd64` and `linux/arm64`) images are published on GitHub Container Registry and can be pulled anonymously:
+
+```bash
+docker run -d --name vibegit \
+  -p 127.0.0.1:3000:3000 \
+  -e VIBEGIT_ADMIN_PASSWORD='choose-a-strong-password' \
+  -e VIBEGIT_SECRET='at-least-24-random-characters' \
+  -e VIBEGIT_BASE_URL=http://localhost:3000 \
+  -v vibegit-data:/data \
+  ghcr.io/jedi-ming/vibegit:0.1.0
+
+# Or pull only:
+docker pull ghcr.io/jedi-ming/vibegit:0.1.0
+```
+
+Available tags: `0.1.0` (immutable release), `0.1` (patch series), `latest` (latest release).
+
 > Public deployment checklist: put Caddy/Nginx HTTPS in front, set `VIBEGIT_BASE_URL=https://git.example.com`, `VIBEGIT_ADMIN_PASSWORD` and `VIBEGIT_SECRET`, and review the host-runner boundary in [Known Limits](#known-limits--honest-boundaries).
 
 ### Verify a fresh install
@@ -335,8 +354,8 @@ No. Git notes store `prompt_hash`, model/agent metadata and line counts. Session
 **Can I run a public multi-tenant SaaS on this today?**  
 Not without isolating CI and reviewing multi-tenant hardening. The built-in CI `run` runner executes on host `/bin/sh` for trusted repositories, and storage is single-node SQLite + local bare repositories.
 
-**Why are Dockerfiles included instead of a prebuilt image?**  
-`docker compose up -d --build` builds locally on your machine with no registry login required. This keeps installation transparent and reproducible without requiring container registry credentials.
+**Do I need to build the Docker image myself?**  
+No. You can pull the public multi-arch image `ghcr.io/jedi-ming/vibegit:0.1.0` anonymously without logging in. `docker compose up -d --build` is also provided if you prefer to build locally from source for full transparency.
 
 ## Known Limits / Honest Boundaries
 
@@ -395,6 +414,16 @@ npm start
 也可以用 Docker（本机不用装 Node/Git）：
 
 ```bash
+# 方式 A：直接拉公开多架构预构建镜像（支持 linux/amd64 与 linux/arm64，无需登录）
+docker run -d --name vibegit \
+  -p 127.0.0.1:3000:3000 \
+  -e VIBEGIT_ADMIN_PASSWORD='请改成强密码' \
+  -e VIBEGIT_SECRET='至少24位随机字符串密钥' \
+  -e VIBEGIT_BASE_URL=http://localhost:3000 \
+  -v vibegit-data:/data \
+  ghcr.io/jedi-ming/vibegit:0.1.0
+
+# 方式 B：克隆源码后用 Compose 本地构建（初始随机密码自动写入数据卷）
 docker compose up -d --build
 docker compose exec vibegit cat /data/initial-admin-password.txt
 # 打开 http://localhost:3000

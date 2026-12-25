@@ -11,7 +11,8 @@ function basePaths() {
   fs.mkdirSync(xdg, { recursive: true, mode: 0o700 });
   try { fs.chmodSync(home, 0o700); } catch {}
   const emptyConfig = path.join(home, 'empty-gitconfig');
-  if (!fs.existsSync(emptyConfig)) fs.writeFileSync(emptyConfig, '', { mode: 0o600 });
+  const configContent = '[user]\n\tname = VibeGit Server\n\temail = server@vibegit.local\n[credential]\n\thelper =\n';
+  if (!fs.existsSync(emptyConfig) || fs.readFileSync(emptyConfig, 'utf8') !== configContent) fs.writeFileSync(emptyConfig, configContent, { mode: 0o600 });
   const askpass = path.join(home, 'deny-askpass.sh');
   fs.writeFileSync(askpass, '#!/bin/sh\nexit 1\n', { mode: 0o700 });
   try { fs.chmodSync(askpass, 0o700); } catch {}

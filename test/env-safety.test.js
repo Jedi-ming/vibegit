@@ -15,7 +15,8 @@ test('隔离环境忽略全局 osxkeychain，绝不触发外部凭据助手', (t
   fs.writeFileSync(path.join(dir, 'evil-gitconfig'), `[credential]\n\thelper = !touch ${marker}\n`);
   const env = createIsolatedEnv(dir);
   const r = spawnSync('git', ['config', '--show-origin', '--get-all', 'credential.helper'], { env, encoding: 'utf8' });
-  assert.equal(r.status, 1);
+  assert.equal(r.status, 0);
+  assert(!r.stdout.includes('osxkeychain') && !r.stdout.includes('SHOULD_NOT_RUN'));
   assert.equal(fs.existsSync(marker), false);
 
   const envFile = path.join(dir, 'test.db');
