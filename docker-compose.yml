@@ -1,0 +1,21 @@
+services:
+  vibegit:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vibegit
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${VIBEGIT_BIND_ADDRESS:-127.0.0.1}:${VIBEGIT_PORT:-3000}:3000"
+    environment:
+      VIBEGIT_BASE_URL: "${VIBEGIT_BASE_URL:-http://localhost:3000}"
+      VIBEGIT_ADMIN_PASSWORD: "${VIBEGIT_ADMIN_PASSWORD:-}"
+      VIBEGIT_SECRET: "${VIBEGIT_SECRET:-}"
+    volumes:
+      - vibegit-data:/data
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  vibegit-data:

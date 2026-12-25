@@ -1,0 +1,26 @@
+name: Feature request
+description: Propose a Git, hosting, or AI/Vibe Coding workflow improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / workflow scenario
+      description: What real developer or coding-agent problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution and compatibility impact
+      description: Explain how it interacts with native Git semantics and why it belongs in VibeGit.
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope check
+      options:
+        - label: I understand VibeGit is a self-hosted Git layer, not a replacement Git object format.
+          required: true

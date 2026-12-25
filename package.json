@@ -1,0 +1,56 @@
+{
+  "name": "vibegit",
+  "version": "0.1.0",
+  "description": "Git-native self-hosted code hosting for AI/Vibe coding: checkpoints, safe rewind, session replay, Git Notes provenance, multi-agent worktrees & MCP.",
+  "type": "commonjs",
+  "main": "src/server.js",
+  "bin": {
+    "vg": "bin/vg.js"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "mcp": "node src/mcp.js",
+    "test:contracts": "node scripts/verify-contracts.js",
+    "backup": "node scripts/backup.js"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "license": "MIT",
+  "files": [
+    "bin",
+    "src",
+    "public",
+    "docs",
+    "scripts",
+    "README.md"
+  ],
+  "author": {
+    "name": "Jedi-ming",
+    "url": "https://github.com/Jedi-ming"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jedi-ming/vibegit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Jedi-ming/vibegit/issues"
+  },
+  "homepage": "https://github.com/Jedi-ming/vibegit#readme",
+  "keywords": [
+    "git",
+    "code-hosting",
+    "vibe-coding",
+    "ai-coding",
+    "mcp-server",
+    "model-context-protocol",
+    "ai-agents",
+    "self-hosted",
+    "provenance",
+    "checkpoints",
+    "multi-agent",
+    "git-notes"
+  ]
+}

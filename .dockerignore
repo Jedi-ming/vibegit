@@ -1,0 +1,15 @@
+.git
+.gitignore
+data
+node_modules
+coverage
+.audit
+*.log
+*.tgz
+*.bundle
+.env
+.env.*
+!.env.example
+docs/screenshots
+docs/social-preview.png
+test

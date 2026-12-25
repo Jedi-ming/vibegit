@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VibeGit · AI-Native Code Hosting</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%238b5cf6'/%3E%3Cpath d='M18 18l14 14 14-14M32 32v16' stroke='white' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <a href="#/explore" class="brand"><span class="brand-mark">V</span><span>Vibe<span class="accent">Git</span></span><span class="tag">BETA</span></a>
+      <div class="global-search"><input id="globalSearch" aria-label="全局搜索" placeholder="搜索仓库、代码，或按 ⌘K 执行命令…"><span class="kbd" aria-hidden="true">⌘K</span></div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="notificationsBtn" title="通知" aria-label="通知">🔔<span id="notifDot" class="dot hidden"></span></button>
+        <button type="button" class="btn btn-primary btn-sm" data-action="new-repo">＋ 新建仓库</button>
+        <div id="userBox" class="user-box"></div>
+      </div>
+    </header>
+    <div id="repoTabs" class="repo-shell hidden"></div>
+    <main id="main" class="main"><div class="loading">正在加载…</div></main>
+  </div>
+  <div id="modalRoot"></div>
+  <div id="toastRoot" class="toast-root"></div>
+  <div id="paletteRoot"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

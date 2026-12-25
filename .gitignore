@@ -1,0 +1,13 @@
+node_modules/
+data/*
+!data/.gitkeep
+.DS_Store
+*.log
+coverage/
+.audit/
+.env
+.env.*
+!.env.example
+*.tgz
+*.bundle
+*.tsbuildinfo
