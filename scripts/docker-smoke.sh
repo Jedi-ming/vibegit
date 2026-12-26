@@ -55,12 +55,15 @@ curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' 
   "$BASE/api/v1/user/repos" >/dev/null
 
 echo "==> Anonymous git clone from container-backed server"
-git clone "$BASE/admin/container-smoke.git" "$WORKDIR/clone" >/dev/null 2>&1
+mkdir -p "$WORKDIR/home"
+: > "$WORKDIR/empty-gitconfig"
+GIT_SAFE=(env HOME="$WORKDIR/home" XDG_CONFIG_HOME="$WORKDIR/home/.config" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$WORKDIR/empty-gitconfig" GIT_CONFIG_SYSTEM=/dev/null GIT_TERMINAL_PROMPT=0)
+"${GIT_SAFE[@]}" git -c credential.helper= clone "$BASE/admin/container-smoke.git" "$WORKDIR/clone" >/dev/null 2>&1
 echo "container smoke push" > "$WORKDIR/clone/smoke.txt"
-git -C "$WORKDIR/clone" add smoke.txt
-git -C "$WORKDIR/clone" -c user.name=Smoke -c user.email=smoke@test commit -m 'docker smoke push' >/dev/null
+"${GIT_SAFE[@]}" git -C "$WORKDIR/clone" -c credential.helper= add smoke.txt
+"${GIT_SAFE[@]}" git -C "$WORKDIR/clone" -c credential.helper= -c user.name=Smoke -c user.email=smoke@test commit -m 'docker smoke push' >/dev/null
 BASIC="$(printf 'admin:%s' "$TOKEN" | base64 | tr -d '\n')"
-git -C "$WORKDIR/clone" -c "http.extraHeader=Authorization: Basic $BASIC" push origin main >/dev/null
+"${GIT_SAFE[@]}" git -C "$WORKDIR/clone" -c credential.helper= -c "http.extraHeader=Authorization: Basic $BASIC" push origin main >/dev/null
 
 echo "==> Restarting container to verify /data volume persistence"
 docker restart "$CONTAINER" >/dev/null
