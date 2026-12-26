@@ -181,6 +181,14 @@ git push
 
 `setup-git` configures a **per-URL helper for your VibeGit server only**; it leaves your existing global `osxkeychain`/SSH credentials for other remotes intact. `vg credential` also checks `protocol` and `host` in Git's stdin request so your VibeGit token is never returned for `github.com`.
 
+Shell completions for the `vg` CLI (built-in subcommands and common flags) are generated offline without a server or credentials:
+
+```bash
+source <(vg completion bash)   # or save to ~/.local/share/bash-completion/completions/vg
+vg completion zsh              # e.g. save as _vg in your zsh fpath, or source <(vg completion zsh)
+vg completion fish | source    # or save to ~/.config/fish/completions/vg.fish
+```
+
 ## Vibe Coding workflows
 
 ### 1. Dirty-worktree snapshot and rewind (local machine)

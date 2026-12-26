@@ -7,7 +7,42 @@ const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { api, loadConfig, saveConfig, localGit, detectRepoSlug, CONFIG_FILE } = require('../src/client');
 
-const KNOWN = new Set(['help', '-h', '--help', 'version', '--version', 'serve', 'auth', 'credential', 'clone', 'repo', 'pr', 'issue', 'session', 'checkpoint', 'rewind', 'commit', 'provenance', 'blame-ai', 'review', 'risk', 'context', 'agent', 'merge-queue', 'workflow', 'hooks', 'capabilities', 'mcp', 'git', 'vg-config', 'config']);
+const KNOWN = new Set(['help', '-h', '--help', 'version', '--version', 'serve', 'auth', 'credential', 'clone', 'repo', 'pr', 'issue', 'session', 'checkpoint', 'rewind', 'commit', 'provenance', 'blame-ai', 'review', 'risk', 'context', 'agent', 'merge-queue', 'workflow', 'hooks', 'capabilities', 'mcp', 'git', 'vg-config', 'config', 'completion']);
+
+const COMPLETION_COMMANDS = [
+  ['help', '显示 VibeGit 帮助'],
+  ['version', '显示 VibeGit 与 Git 版本'],
+  ['serve', '启动 VibeGit 服务端'],
+  ['auth', '登录、登出与配置凭据助手'],
+  ['credential', 'Git 凭据助手入口'],
+  ['clone', '克隆仓库并配置凭据'],
+  ['repo', '创建、查看与管理仓库'],
+  ['pr', '创建、查看与合并 Pull Request'],
+  ['issue', '创建、查看与管理 Issue'],
+  ['session', '记录与回放 Vibe 会话'],
+  ['checkpoint', '创建、列出与恢复检查点'],
+  ['rewind', '安全回退到提交或检查点'],
+  ['commit', '提交并写入 AI 溯源 notes'],
+  ['provenance', '写入 AI 提交溯源'],
+  ['blame-ai', 'AI 行级溯源'],
+  ['review', '扫描密钥与危险变更'],
+  ['risk', '扫描风险变更'],
+  ['context', '导出 LLM 上下文包'],
+  ['agent', '管理多 Agent 工作树'],
+  ['merge-queue', '管理合并队列'],
+  ['workflow', '查看与触发 Workflow'],
+  ['hooks', '管理 Webhook'],
+  ['capabilities', '查看 Git 子命令能力映射'],
+  ['mcp', '启动 MCP stdio 服务'],
+  ['git', '原样调用系统 Git'],
+  ['config', '查看或设置 VibeGit 客户端配置'],
+  ['completion', '输出 shell 补全脚本'],
+];
+const COMPLETION_FLAGS = [
+  '--help', '--json', '--repo', '--token', '--url', '--local', '--push', '--base', '--head', '--title',
+  '--session', '--agent', '--model', '--label', '--branch', '--remote', '--soft', '--mixed', '--hard',
+  '--yes', '--force', '--output', '--squash', '--rebase', '--draft', '--private'
+];
 
 function parseArgs(argv) {
   const flags = {};
@@ -531,6 +566,14 @@ async function main() {
       const cfg = loadConfig();
       return out({ ...cfg, token: cfg.token ? '***已配置***' : '' });
     }
+
+    case 'completion': {
+      const shell = pos[0];
+      const script = completionScript(shell);
+      if (!script) throw new Error(`不支持的 shell: ${shell || '(未指定)'}。用法: vg completion <bash|zsh|fish>`);
+      return out(script, true);
+    }
+
     default:
       return passthroughGit(rawArgs);
   }
@@ -608,6 +651,57 @@ async function localRestore(target, flags = {}) {
   return out({ restored_to: sha, mode, safety_branch: hasSafety ? safetyBranch : null, dirty_snapshot: dirtySnapshot, recovery });
 }
 
+function completionScript(shell) {
+  if (!['bash', 'zsh', 'fish'].includes(shell)) return null;
+  const names = COMPLETION_COMMANDS.map(([c]) => c).join(' ');
+  const flags = COMPLETION_FLAGS.join(' ');
+  if (shell === 'bash') return `# bash completion for VibeGit (vg)
+_vg_completions() {
+  local cur
+  cur="\${COMP_WORDS[COMP_CWORD]}"
+  if [ "\${COMP_WORDS[1]}" = "completion" ] && [ "\${COMP_CWORD}" -eq 2 ]; then
+    COMPREPLY=( \$(compgen -W "bash zsh fish" -- "\$cur") )
+    return 0
+  fi
+  if [ "\$COMP_CWORD" -eq 1 ]; then
+    COMPREPLY=( \$(compgen -W "${names} ${flags}" -- "\$cur") )
+    return 0
+  fi
+  COMPREPLY=( \$(compgen -W "${flags}" -- "\$cur") )
+  return 0
+}
+complete -F _vg_completions vg
+`;
+  if (shell === 'zsh') return `#compdef vg
+_vg() {
+  local -a commands
+  commands=(
+${COMPLETION_COMMANDS.map(([c, d]) => `    '${c}:${d}'`).join('\n')}
+  )
+  if (( CURRENT == 2 )); then
+    _describe 'command' commands
+    return
+  fi
+  if [[ "\${words[2]}" == "completion" ]] && (( CURRENT == 3 )); then
+    compadd bash zsh fish
+    return
+  fi
+  compadd -- ${flags}
+}
+if [ "\${funcstack[1]}" = "_vg" ]; then
+  _vg "\$@"
+else
+  compdef _vg vg
+fi
+`;
+  return `# fish completion for VibeGit (vg)
+${COMPLETION_COMMANDS.map(([c, d]) => `complete -c vg -f -n '__fish_use_subcommand' -a '${c}' -d '${d.replace(/'/g, "\\'")}'`).join('\n')}
+complete -c vg -f -n '__fish_seen_subcommand_from completion' -a 'bash zsh fish'
+${COMPLETION_FLAGS.map((f) => `complete -c vg -n 'not __fish_use_subcommand' -l ${f.slice(2)}`).join('\n')}
+complete -c vg -s h -l help -d '显示帮助'
+`;
+}
+
 function printHelp() {
   out(`VibeGit (vg) — Git 原生代码托管 + Vibe Coding 协作工具
 注意：Git config 请用 vg git config ...（vg config 用于查看/设置 VibeGit 自身配置，别名 vg vg-config）
@@ -638,6 +732,7 @@ function printHelp() {
   vg merge-queue add <owner/repo> <branch>
   vg workflow list|runs|run <owner/repo> ...
   vg mcp                                   启动 MCP stdio 服务
+  vg completion <bash|zsh|fish>            输出 shell 补全脚本
   vg capabilities [--json]                 查看 Git 子命令能力映射`);
 }
 
