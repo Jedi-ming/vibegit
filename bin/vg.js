@@ -625,6 +625,28 @@ async function localCheckpoint(flags = {}, slug = '') {
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
+function protectIgnoredFiles(sha) {
+  const ignored = localGit(['ls-files', '--others', '--ignored', '--exclude-standard', '--full-name', '-z', '--', ':/']).stdout;
+  if (!ignored) return;
+  const insensitive = localGit(['config', '--bool', 'core.ignorecase'], { allowError: true }).stdout.trim() === 'true';
+  const paths = output => new Set((insensitive ? output.toLowerCase() : output).split('\0').filter(Boolean));
+  const local = paths(ignored);
+  const target = paths(localGit(['ls-tree', '-r', '--full-tree', '--name-only', '-z', sha]).stdout);
+  // Either side can be a file that the other side needs as a directory.
+  function check(files, other) {
+    for (let file of files) {
+      while (file) {
+        if (other.has(file)) throw new Error('目标将覆盖 Git 忽略的本地文件，已停止回退。请先移走冲突文件。');
+        const slash = file.lastIndexOf('/');
+        if (slash < 0) break;
+        file = file.slice(0, slash);
+      }
+    }
+  }
+  check(local, target);
+  check(target, local);
+}
+
 async function localRestore(target, flags = {}) {
   if (!target) throw new Error('缺少提交或检查点引用');
   const resolved = localGit(['rev-parse', '--verify', `${target}^{commit}`], { allowError: true });
@@ -637,18 +659,19 @@ async function localRestore(target, flags = {}) {
   const rand = crypto.randomBytes(3).toString('hex');
   const safetyBranch = `vibe/safety-local/${ts}-${rand}`;
   const head = localGit(['rev-parse', '--verify', 'HEAD'], { allowError: true }).stdout.trim();
-  const status = localGit(['status', '--porcelain']).stdout;
+  if (mode === '--hard') protectIgnoredFiles(sha);
+  const status = localGit(['status', '--porcelain', '--untracked-files=normal']).stdout;
   let dirtySnapshot = null;
   if (status.trim()) {
     const cp = await localCheckpoint({ label: '自动恢复前保护脏工作区' }, '');
     dirtySnapshot = { commit_sha: cp.commit_sha, ref: cp.ref };
   }
-  const hasSafety = head ? localGit(['branch', safetyBranch, head], { allowError: true }).code === 0 : false;
+  if (head) localGit(['branch', safetyBranch, head]);
   localGit(['reset', mode, sha]);
-  const recovery = hasSafety
+  const recovery = head
     ? `git reset --hard ${safetyBranch}` + (dirtySnapshot ? ` # 原脏工作区快照见 ${dirtySnapshot.ref} (${dirtySnapshot.commit_sha.slice(0, 8)})` : '')
-    : (head ? `git reset --hard ${head}` : '');
-  return out({ restored_to: sha, mode, safety_branch: hasSafety ? safetyBranch : null, dirty_snapshot: dirtySnapshot, recovery });
+    : '';
+  return out({ restored_to: sha, mode, safety_branch: head ? safetyBranch : null, dirty_snapshot: dirtySnapshot, recovery });
 }
 
 function completionScript(shell) {

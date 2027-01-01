@@ -55,7 +55,7 @@ git show "$CP:src/parser.js"
 ```
 
 - **One file** — `git restore --source="$CP" --worktree -- src/parser.js` replaces that working copy. Save any newer edits you want to keep first.
-- **Entire checkout** — `node "$VG" rewind "$CP"` moves HEAD to the snapshot using `git reset --hard` by default. It creates a safety branch for the previous HEAD and checkpoints dirty files first. The staged/unstaged split is not restored. Ignored files are outside the snapshot.
+- **Entire checkout** — `node "$VG" rewind "$CP"` moves HEAD to the snapshot using `git reset --hard` by default. It creates a safety branch for the previous HEAD and checkpoints dirty files first. It stops before reset if Git cannot create the safety branch. A hard rewind checks for ignored files that the target would overwrite. Move those files aside before retrying. Untracked files hidden by `status.showUntrackedFiles=no` still count as changes. The staged/unstaged split is not restored. Ignored files are outside the snapshot.
 
 ### When to start the server
 
@@ -435,7 +435,7 @@ npm run demo
 
 在项目根目录执行 [本地检查点示例](#local-checkpoints)。**先存快照，再让 AI 修改**。创建快照时，HEAD 和暂存区保持原样。同一文件如果有暂存后又改过的内容，快照保存的是工作区中的最终版本。未忽略的新文件也会被收录，请先检查敏感文件。
 
-只想取回一个文件，可以先用 `git show` 检查，再用 `git restore` 恢复。整仓 `rewind` 默认执行 `git reset --hard`，会移动当前分支，并把快照中的新文件纳入 Git 跟踪。它不会还原原来的暂存分界，也不备份被忽略的新文件。
+只想取回一个文件，可以先用 `git show` 检查，再用 `git restore` 恢复。整仓 `rewind` 默认执行 `git reset --hard`，会移动当前分支，并把快照中的新文件纳入 Git 跟踪。无法创建安全分支时，回退会在重置前停止。即使配置了 `status.showUntrackedFiles=no`，未忽略的新文件仍会触发保护快照。硬回退若会覆盖被忽略的文件，会先停止，请移走冲突文件后再试。快照不包含被忽略的文件，也不会恢复原来的暂存分界。
 
 ### 启动自托管服务
 
