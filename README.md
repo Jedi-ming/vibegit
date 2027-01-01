@@ -4,9 +4,9 @@
 
 AI 改代码前，先给未提交的工作区存一份快照。改坏了，可以单独取回一个文件，也可以回到检查点。
 
-[![CI](https://github.com/Jedi-ming/vibegit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Jedi-ming/vibegit/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)  **[Try the demo](#try-the-demo) · [简体中文](#中文指南) · [Self-host](#60-second-quickstart) · [Docker](#run-with-docker-compose) · [MCP](#mcp-for-coding-agents)**
+[![CI](https://github.com/Jedi-ming/vibegit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Jedi-ming/vibegit/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)  **[Watch the 11-second demo](https://jedi-ming.github.io/vibegit/) · [Run it locally](#try-the-demo) · [简体中文](#中文指南) · [Self-host](#60-second-quickstart) · [Docker](#run-with-docker-compose) · [MCP](#mcp-for-coding-agents)**
 
-[![A local checkpoint saves two files. A simulated edit turns hello-world into helloworld and removes example.js. Rewind recovers both files.](docs/rewind.gif)](#try-the-demo)
+[![A local checkpoint saves two files. A simulated edit turns hello-world into helloworld and removes example.js. Rewind recovers both files.](docs/rewind.gif)](https://jedi-ming.github.io/vibegit/)
 
 ## Try the demo
 
@@ -416,6 +416,8 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF
 ---
 
 ## 中文指南
+
+[观看 17 秒中文演示](https://jedi-ming.github.io/vibegit/rewind-zh.mp4) · [按需查看恢复命令](https://jedi-ming.github.io/vibegit/#quickstart)
 
 你写好了一个函数，暂存了一部分修改，又新建了一个例子。让 AI 重构后，函数行为变了，例子也被删了。怎么取回刚才能跑的版本？
 

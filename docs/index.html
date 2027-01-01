@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>VibeGit · Save uncommitted work before an AI edit</title>
+  <meta name="description" content="Watch an 11-second rewind. Try real Git checkpoints in a throwaway repository. Recover one edited file or the entire working copy.">
+  <link rel="canonical" href="https://jedi-ming.github.io/vibegit/">
+  <meta property="og:title" content="VibeGit · Recover the edit you never committed">
+  <meta property="og:description" content="A refactor breaks a function and deletes a new file. See how a local checkpoint brings both back in 11 seconds.">
+  <meta property="og:image" content="https://jedi-ming.github.io/vibegit/poster.png">
+  <meta property="og:url" content="https://jedi-ming.github.io/vibegit/">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2310151e'/%3E%3Cpath d='M18 18l14 14 14-14M32 32v16' stroke='%236df2c2' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<nav>
+  <a class="brand" href="https://github.com/Jedi-ming/vibegit"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="#6df2c2" stroke-width="3" stroke-linecap="round"><path d="M7 7v17c0-10 18-6 18-17"/><circle cx="7" cy="6" r="4"/><circle cx="7" cy="26" r="4"/><circle cx="25" cy="6" r="4"/></svg>VibeGit</a>
+  <a href="rewind-zh.mp4" lang="zh-CN">中文短片</a>
+  <a href="https://github.com/Jedi-ming/vibegit">GitHub ↗</a>
+</nav>
+<main>
+  <header>
+    <p class="kicker">Git checkpoints for coding agents</p>
+    <h1>Recover the edit<br>you <em>never committed.</em></h1>
+    <p>Before the agent starts, save your working copy. Keep your branch and staging area exactly where they are.</p>
+  </header>
+  <div class="demo">
+    <figure>
+      <video aria-label="An 11-second illustrated recovery of two files" aria-describedby="transcript" width="1000" height="390" controls playsinline preload="metadata" poster="poster.png" src="rewind.mp4"></video>
+      <figcaption id="transcript">A simulated refactor turns <code>hello-world</code> into <s>helloworld</s> and deletes <code>example.js</code>. The checkpoint restores both files.</figcaption>
+    </figure>
+    <section id="quickstart">
+      <p class="kicker">Local demo</p>
+      <h2>Try it with real Git</h2>
+      <p>Run in a directory where you can clone a repository. Requires Node.js 24+ and Git 2.28+.</p>
+      <pre><code>git clone --depth 1 https://github.com/Jedi-ming/vibegit.git
+cd vibegit
+npm run demo</code></pre>
+      <p>The demo uses a temporary repo. Expect <s>FAIL</s> on the broken edit, then <code>PASS</code> after rewind. No account or model required.</p>
+    </section>
+  </div>
+  <section class="guide">
+    <div><h2>Choose what to recover</h2>
+    <p>In your own repo, <a href="https://github.com/Jedi-ming/vibegit#local-checkpoints">create a checkpoint</a> before the edit. Set <code>CP</code> to its commit SHA and <code>VG</code> to the absolute path to <code>bin/vg.js</code>.</p></div>
+    <div>
+      <details><summary>Inspect the saved file</summary>
+        <p>Read a file from the checkpoint without changing your working copy. Replace the sample path with your own.</p>
+        <pre><code>git show "$CP:src/parser.js"</code></pre>
+      </details>
+      <details><summary>Restore one file and keep the index</summary>
+        <p>Save any newer edits first. This overwrites just the selected working file. Its staged version stays intact.</p>
+        <pre><code>git restore --source="$CP" --worktree -- src/parser.js</code></pre>
+      </details>
+      <details><summary>Rewind the whole checkout</summary>
+        <p>This runs <code>git reset --hard</code> to the checkpoint. It changes HEAD and replaces the index. Review your changes first. The safety snapshot excludes ignored files and does not preserve the staged split.</p>
+        <pre><code>git status --short
+node "$VG" rewind "$CP"</code></pre>
+      </details>
+    </div>
+  </section>
+</main>
+<footer>
+  <a lang="zh-CN" href="https://github.com/Jedi-ming/vibegit#中文指南">中文指南 ↗</a>
+  <a href="https://github.com/Jedi-ming/vibegit#run-with-docker-compose">Self-host</a>
+  <a href="https://github.com/Jedi-ming/vibegit#mcp-for-coding-agents">Connect MCP</a>
+  <a href="https://github.com/Jedi-ming/vibegit/blob/main/LICENSE">MIT</a>
+</footer>
+</body>
+</html>
