@@ -1,46 +1,70 @@
-<div align="center">
-
 # VibeGit
 
-**Git-native code hosting built for the AI coding era.**  
-**Checkpoint AI work. Trace every change. Rewind safely.**
+**Save your uncommitted work before an AI coding agent edits it.** Restore a file with Git or rewind the whole workspace with VibeGit.
 
-[![CI](https://github.com/Jedi-ming/vibegit/actions/workflows/ci.yml/badge.svg)](https://github.com/Jedi-ming/vibegit/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Node.js >= 24](https://img.shields.io/badge/Node.js-%3E%3D24-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
-[![Zero runtime npm deps](https://img.shields.io/badge/runtime_npm_deps-0-8b5cf6)](package.json)
-[![Tests: 35/35 passing](https://img.shields.io/badge/tests-35%2F35_passing-10b981)](docs/testing.md)
-[![Git Native](https://img.shields.io/badge/Git-Smart_HTTP_%2B_LFS-f05032?logo=git&logoColor=white)](docs/Git功能逐项对标.md)
-[![Release](https://img.shields.io/github/v/release/Jedi-ming/vibegit)](https://github.com/Jedi-ming/vibegit/releases)
+AI 改代码前，先给未提交的工作区存一份快照。改坏了，可以单独取回一个文件，也可以回到检查点。
 
-**[English](#english) · [简体中文](#中文指南) · [Quickstart](#60-second-quickstart) · [Docker](#run-with-docker-compose) · [MCP](#mcp-for-coding-agents) · [对标清单](docs/Git功能逐项对标.md)**
+[![CI](https://github.com/Jedi-ming/vibegit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Jedi-ming/vibegit/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)  **[Try the demo](#try-the-demo) · [简体中文](#中文指南) · [Self-host](#60-second-quickstart) · [Docker](#run-with-docker-compose) · [MCP](#mcp-for-coding-agents)**
 
-<img src="docs/social-preview.png" width="100%" alt="VibeGit — Git-native checkpoints, provenance and safe rewind for AI coding">
+[![A local checkpoint saves two files. A simulated edit turns hello-world into helloworld and removes example.js. Rewind recovers both files.](docs/rewind.gif)](#try-the-demo)
 
-</div>
+## Try the demo
 
----
+With **Node.js 24+** and **Git 2.28+**, run this from a directory where you want to clone VibeGit. The demo needs no account, server, API key or `npm install`.
+
+```bash
+git clone --depth 1 https://github.com/Jedi-ming/vibegit.git
+cd vibegit
+npm run demo
+```
+
+The demo creates a temporary Git repository. It stages one version of `slug.js`, keeps a newer edit in the working tree and adds an untracked `example.js`. Watch for these two lines.
+
+```text
+3  Simulated AI edit      FAIL  helloworld (missing hyphen)
+4  Rewind                 PASS  hello-world (both files restored)
+```
+
+The first failure is deliberate. [The script](scripts/demo.js) checks the restored output, the original branch tip and a backup of the broken edit, then removes the temporary repository. No model runs during the demo.
+
+**Try it on your own code** with the [local CLI walkthrough](#local-checkpoints). You can keep your existing Git remote. For shared sessions, [start the server](#60-second-quickstart) or [connect an MCP client](#mcp-for-coding-agents).
 
 ## English
 
-VibeGit is a **self-hosted code forge on top of real Git** (bare repositories, Smart HTTP, LFS, hooks and standard refs), combined with a collaboration layer designed specifically for **Vibe Coding and autonomous coding agents**:
+VibeGit works locally as a Git CLI. It also runs as a self-hosted Git server with Smart HTTP, LFS, pull requests, agent worktrees and a merge queue. Both use system Git and standard Git objects.
 
-- AI agents write code in loops, forget context, hallucinate dependencies, and sometimes break a working tree *before* any commit exists.
-- Ordinary Git remembers commits, not **why** an agent made them, what prompt/plan produced them, or what uncommitted working tree looked like ten minutes ago.
-- VibeGit adds **non-destructive dirty-worktree checkpoints, CAS-safe rewind, replayable agent sessions, Git Notes AI provenance, multi-agent worktrees and a merge queue** — while `git clone`, `git push`, `git pull` and every standard Git GUI keep working natively.
+### Local checkpoints
 
-Zero runtime npm dependencies. Requires **Node.js >= 24** and **Git >= 2.28**.
+Run these commands from the root of your project. Set `VG` to the absolute path of the CLI in the VibeGit clone.
 
-### Why people try it
+```bash
+VG=/absolute/path/to/vibegit/bin/vg.js
+git status --short
+node "$VG" checkpoint create --local --label "Before refactor"
+node "$VG" checkpoint list --local
+```
 
-| Moment in AI coding | What VibeGit gives you |
+**Take the checkpoint before the edit.** It records one tree with the current file contents, including untracked files that Git would add. It leaves HEAD and the index in place. If a file has both staged and unstaged edits, the snapshot contains its working copy. Review untracked files for secrets before saving or sharing a checkpoint.
+
+Copy the printed `commit_sha` into `CP`. To inspect one file without changing your working tree, replace the example path below with your own.
+
+```bash
+CP=replace_with_commit_sha
+git diff "$CP" -- src/parser.js
+git show "$CP:src/parser.js"
+```
+
+- **One file** — `git restore --source="$CP" --worktree -- src/parser.js` replaces that working copy. Save any newer edits you want to keep first.
+- **Entire checkout** — `node "$VG" rewind "$CP"` moves HEAD to the snapshot using `git reset --hard` by default. It creates a safety branch for the previous HEAD and checkpoints dirty files first. The staged/unstaged split is not restored. Ignored files are outside the snapshot.
+
+### When to start the server
+
+| Workflow | What the server adds |
 |---|---|
-| "The agent just overwrote 20 files and nothing is committed yet." | `vg checkpoint create --local --push` snapshots staged, unstaged and untracked files using a temporary `GIT_INDEX_FILE`. Your real index and HEAD do not move. |
-| "Rewinding fixed the branch but I might lose my latest changes." | Rewind creates safety refs/branches first (`vibe/safety/*` or `vibe/safety-local/*`) and uses compare-and-swap `update-ref` / `expected_sha`. |
-| "Three agents keep stepping on each other." | Each agent gets an isolated branch and server worktree; merge queue items run sequentially and re-check `expected_sha` and PR readiness. |
-| "Where did this line come from six months later?" | `refs/notes/vibe` stores structured JSON with `session_id`, `agent`, `model` and `prompt_hash` — **never raw prompt text** — plus AI-aware blame. |
-| "I want Codex / Claude / Cursor to call the forge directly." | A built-in **16-tool MCP stdio server**, CLI (`vg`) and HTTP API expose sessions, checkpoints, diffs, risk scans, PRs and merge queues. |
-| "I don't want a weird Git fork." | VibeGit runs **system Git** and `git http-backend`. Your Git client does not need a plugin. |
+| Resume work on a second machine | Upload a checkpoint to your VibeGit remote and restore it on a new branch. |
+| Review changes from several agents | Give each agent a branch and worktree. The merge queue rechecks readiness before merging. |
+| Trace a change | Link commits to sessions with Git Notes containing model, agent and prompt hash. |
+| Work from an editor or agent | Use the [MCP server](#mcp-for-coding-agents) for sessions, checkpoints, diffs, reviews and pull requests. |
 
 ### What it looks like
 
@@ -63,7 +87,7 @@ Zero runtime npm dependencies. Requires **Node.js >= 24** and **Git >= 2.28**.
   </tr>
 </table>
 
-### How it compares (honestly)
+### How it compares
 
 VibeGit is young and single-node today. We think it solves a different problem than a Git fork or a hosted-only workspace:
 
@@ -157,7 +181,7 @@ Available tags: `0.1.0` (immutable release), `0.1` (patch series), `latest` (lat
 ./scripts/verify.sh
 ```
 
-This checks Node/Git prerequisites, runs contract checks and runs all 35 tests in an isolated temporary `HOME` so your global Git configuration or OS Keychain credential helper is never touched.
+This checks Node/Git prerequisites, runs contract checks and runs the full test suite in an isolated temporary `HOME` so your global Git configuration or OS Keychain credential helper is never touched.
 
 ## Use it with native Git in 30 seconds
 
@@ -191,7 +215,9 @@ vg completion fish | source    # or save to ~/.config/fish/completions/vg.fish
 
 ## Vibe Coding workflows
 
-### 1. Dirty-worktree snapshot and rewind (local machine)
+### 1. Share a checkpoint through your VibeGit remote
+
+Use this workflow after authenticating to VibeGit and cloning a repository from that server. For a local-only snapshot, see [Local checkpoints](#local-checkpoints).
 
 ```bash
 cd my-repo
@@ -201,12 +227,9 @@ node /path/to/vibegit/bin/vg.js session start admin/my-repo \
   --goal "Implement OAuth login without breaking existing tests" \
   --agent codex
 
-# Snapshot staged + unstaged + untracked files into a Git commit object.
-# Real index and HEAD stay untouched. --push makes it recoverable on other machines.
+# Snapshot the working tree, including non-ignored untracked files.
+# Check for sensitive files before using --push to share the snapshot.
 node /path/to/vibegit/bin/vg.js checkpoint create --local --push --label "Before big refactor"
-
-# Restore locally; saves current dirty state to vibe/safety-local/* before git reset
-node /path/to/vibegit/bin/vg.js rewind <checkpoint-commit-sha>
 ```
 
 How cross-machine dirty snapshot push works under the hood:
@@ -340,18 +363,18 @@ VIBEGIT_REPO = "admin/my-repo"
 
 ## Verification and tests
 
-Verified locally on macOS arm64, Node v26.15.0 and Git 2.54.0:
+Run `./scripts/verify.sh` to check the API contracts and run the test suite with an isolated Git configuration. The demo test supplies external Git paths and verifies the caller's directory stays untouched.
 
-- **Two consecutive complete `npm test` runs: 35/35 passed, 0 failed each** (~70.4s and ~71.2s), zero Keychain dialogs.
-- Contract verification (`npm run test:contracts`): 177 routes without exact duplicates, 177 Git commands, 64 server allowlist commands.
-- Real browser verification on desktop and iPhone SE 375×667 viewport (public explore, login, code browser, PR detail and posting a PR comment, Vibe timeline/checkpoints/agents).
-
-Full coverage list and reproducible output: **[docs/testing.md](docs/testing.md)**. Reproduce with `./scripts/verify.sh`.
+[Latest CI runs](https://github.com/Jedi-ming/vibegit/actions/workflows/ci.yml) · [Coverage and release checks](docs/testing.md)
 
 ## FAQ
 
 **Is this a fork of Git or a custom Git protocol?**  
 No. It uses system Git, bare repositories, standard refs, Smart HTTP and LFS. Standard `git clone`, `git push` and GUI clients work directly.
+
+**When would I use this instead of `git stash`?**
+
+`git stash push -u` saves tracked changes and untracked files, then clears them from the working tree. A local VibeGit checkpoint lets the agent continue editing the files in place. Use Git stash when you want a clean checkout for another task.
 
 **Does a checkpoint overwrite my index or working tree?**  
 No. Local checkpoints use a temporary `GIT_INDEX_FILE` and commit-tree. They leave your index and HEAD unchanged.
@@ -385,7 +408,7 @@ Planned high-value directions (ideas and PRs welcome):
 Join the conversation:
 
 - [Issues](https://github.com/Jedi-ming/vibegit/issues) — bugs and concrete proposals
-- [Good first issues](https://github.com/Jedi-ming/vibegit/contribute) — newcomer-friendly tasks
+- [Help wanted](https://github.com/Jedi-ming/vibegit/issues/3) — design a container-isolated CI runner
 - [Discussions](https://github.com/Jedi-ming/vibegit/discussions) — usage questions, architecture ideas and AI coding workflows
 
 Please read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md). Licensed under the [MIT License](LICENSE).
@@ -394,26 +417,31 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF
 
 ## 中文指南
 
-> Git-native 托管 + 面向 Vibe Coding 的安全网：AI 改崩了能退、每一行能追源、多个 Agent 不互相踩。
+你写好了一个函数，暂存了一部分修改，又新建了一个例子。让 AI 重构后，函数行为变了，例子也被删了。怎么取回刚才能跑的版本？
 
-### 为什么做 VibeGit
+### 先在临时仓库里试一次
 
-普通 Git 只保存“已经 commit 的结果”，而 AI 编程最危险、最需要追溯的时刻往往发生在 **commit 之前**：
-
-- Agent 一轮改了几十个文件，工作区还没提交就已经乱掉；
-- 想回滚，又怕把刚才另一段有效改动一起滚掉；
-- 三个月后看某一行代码，不知道是谁写的、依据哪段需求、哪个模型生成的；
-- 多个 Agent 同时改一个目录互相覆盖，或者直接合并了未经评审的代码。
-
-VibeGit 直接跑**真实 Git 裸仓库、Smart HTTP、LFS 和 hooks**，所以你的 `git clone/push/pull` 不需要任何插件；同时把检查点、回滚、会话、溯源和多智能体协作做成了平台一等公民。
-
-### 60 秒跑起来
-
-要求 **Node.js >= 24**、**Git >= 2.28**（零 npm 运行依赖，无需 `npm install`）：
+准备好 **Node.js 24+** 和 **Git 2.28+**，无需安装 npm 依赖、登录或配置模型。
 
 ```bash
-git clone https://github.com/Jedi-ming/vibegit.git
+git clone --depth 1 https://github.com/Jedi-ming/vibegit.git
 cd vibegit
+npm run demo
+```
+
+看到 `FAIL  helloworld` 是预期结果。演示会调用真实的 `vg rewind`，恢复原来的连字符和被删除的文件，输出 `PASS  hello-world`。它还会检查原分支指向和改坏的代码都能找回，然后清理临时仓库。
+
+### 用在自己的项目里
+
+在项目根目录执行 [本地检查点示例](#local-checkpoints)。**先存快照，再让 AI 修改**。创建快照时，HEAD 和暂存区保持原样。同一文件如果有暂存后又改过的内容，快照保存的是工作区中的最终版本。未忽略的新文件也会被收录，请先检查敏感文件。
+
+只想取回一个文件，可以先用 `git show` 检查，再用 `git restore` 恢复。整仓 `rewind` 默认执行 `git reset --hard`，会移动当前分支，并把快照中的新文件纳入 Git 跟踪。它不会还原原来的暂存分界，也不备份被忽略的新文件。
+
+### 启动自托管服务
+
+如果需要跨机器恢复、团队评审或 MCP 协作，在刚才克隆的 `vibegit` 目录执行以下命令。
+
+```bash
 npm start
 # 打开 http://127.0.0.1:3000
 # 初始管理员账号 admin，随机初始密码见 data/initial-admin-password.txt 或启动日志
@@ -441,9 +469,11 @@ docker compose exec vibegit cat /data/initial-admin-password.txt
 
 ### 中文场景速查
 
+下表用 `vg` 代指 `node /绝对路径/vibegit/bin/vg.js`。
+
 | 你想做什么 | 怎么做 |
 |---|---|
-| 未提交的工作区先存一份保险 | `vg checkpoint create --local --push --label "大改前"`（真实 index/HEAD 不动；`--push` 可跨机恢复） |
+| 修改前保存本地快照 | `vg checkpoint create --local --label "大改前"`。需要共享时，先检查敏感文件并配置 VibeGit 远端，再加 `--push` |
 | 本地回滚又怕丢当前改动 | `vg rewind <commit或本地快照SHA>`，自动建立 `vibe/safety-local/*` 安全分支和脏区快照 |
 | 从网页/接口安全回到检查点 | Web 检查点右侧点「安全回滚」，或调 `POST .../checkpoints/:id/restore`；受保护分支用 `mode:"new-branch"` |
 | 让 Codex/Claude/Cursor 直接操作平台 | 按上文 [MCP 配置](#mcp-for-coding-agents) 接入 16 个 MCP 工具 |

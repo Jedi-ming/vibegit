@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "node src/server.js",
+    "demo": "node scripts/demo.js",
     "dev": "node --watch src/server.js",
     "test": "node --test --test-concurrency=1 test/*.test.js",
     "mcp": "node src/mcp.js",
