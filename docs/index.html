@@ -51,6 +51,12 @@ npm run demo</code></pre>
         <p>Read a file from the checkpoint without changing your working copy. Replace the sample path with your own.</p>
         <pre><code>git show "$CP:src/parser.js"</code></pre>
       </details>
+      <details id="selected-hunks" open><summary>Restore only the broken part of a file</summary>
+        <p>Suppose a refactor broke the parser but improved the logs in the same tracked file. Review the diff and save any new edits you might need later.</p>
+        <pre><code>git diff "$CP" -- src/parser.js
+git restore --patch --source="$CP" --worktree -- src/parser.js</code></pre>
+        <p>Choose <code>y</code> to restore the broken hunk from the checkpoint and <code>n</code> to keep the new logging. Use <code>s</code> to split a combined hunk if offered, or skip it. Your staged version and HEAD stay intact.</p>
+      </details>
       <details><summary>Restore one file and keep the index</summary>
         <p>Save any newer edits first. This overwrites just the selected working file. Its staged version stays intact.</p>
         <pre><code>git restore --source="$CP" --worktree -- src/parser.js</code></pre>

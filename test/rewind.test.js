@@ -22,8 +22,26 @@ function fixture(t) {
   git('add', 'example.txt');
   git('commit', '-qm', 'base');
   const target = git('rev-parse', 'HEAD');
-  return { cwd, git, write, rewind, target };
+  return { cwd, git, write, rewind, target, opts };
 }
+
+test('restore one hunk from a local checkpoint and keep both the other edit and the staged version', t => {
+  const { cwd, git, write, target, opts } = fixture(t);
+  write('staged version\n');
+  git('add', 'example.txt');
+  const index = git('write-tree');
+  const gap = Array.from({ length: 12 }, (_, i) => 'unchanged line ' + i + '\n').join('');
+  write('working parser\n' + gap + 'old log\n');
+  const checkpoint = JSON.parse(execFileSync(process.execPath, [
+    path.resolve(__dirname, '../bin/vg.js'), 'checkpoint', 'create', '--local', '--label', 'Before refactor'
+  ], opts));
+  write('broken parser\n' + gap + 'better log\n');
+  execFileSync('git', ['restore', '--patch', '--source=' + checkpoint.commit_sha, '--worktree', '--', 'example.txt'],
+    { ...opts, input: 'y\nn\n', timeout: 10000 });
+  assert.equal(fs.readFileSync(path.join(cwd, 'example.txt'), 'utf8'), 'working parser\n' + gap + 'better log\n');
+  assert.equal(git('write-tree'), index);
+  assert.equal(git('rev-parse', 'HEAD'), target);
+});
 
 test('rewind stops before reset if Git cannot create a safety branch', t => {
   const { git, write, rewind, target, cwd } = fixture(t);

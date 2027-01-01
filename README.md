@@ -1,8 +1,8 @@
 # VibeGit
 
-**Save your uncommitted work before an AI coding agent edits it.** Restore a file with Git or rewind the whole workspace with VibeGit.
+**Save your uncommitted work before an AI coding agent edits it.** Restore selected edits or a file with Git, or rewind the whole workspace with VibeGit.
 
-AI 改代码前，先给未提交的工作区存一份快照。改坏了，可以单独取回一个文件，也可以回到检查点。
+AI 改代码前，先给未提交的工作区存一份快照。改坏了，可以只还原一段代码、取回一个文件，或回到检查点。
 
 [![CI](https://github.com/Jedi-ming/vibegit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Jedi-ming/vibegit/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)  **[Watch the 11-second demo](https://jedi-ming.github.io/vibegit/) · [Run it locally](#try-the-demo) · [简体中文](#中文指南) · [Self-host](#60-second-quickstart) · [Docker](#run-with-docker-compose) · [MCP](#mcp-for-coding-agents)**
 
@@ -54,7 +54,15 @@ git diff "$CP" -- src/parser.js
 git show "$CP:src/parser.js"
 ```
 
-- **One file** — `git restore --source="$CP" --worktree -- src/parser.js` replaces that working copy. Save any newer edits you want to keep first.
+If the refactor fixed the logging but broke the parser in the same tracked file, [pick the hunks to restore](https://git-scm.com/docs/git-restore). Save any newer edits you might want back before continuing.
+
+```bash
+git restore --patch --source="$CP" --worktree -- src/parser.js
+```
+
+Answer `y` for a hunk to take from the checkpoint and `n` for one to keep as it is now. If Git groups both edits, use `s` to split the hunk when offered. If you can't separate them, skip that hunk. The staged version and HEAD stay put. [See the two-hunk test](test/rewind.test.js).
+
+- **One file** — `git restore --source="$CP" --worktree -- src/parser.js` replaces the entire working file and leaves its staged version intact.
 - **Entire checkout** — `node "$VG" rewind "$CP"` moves HEAD to the snapshot using `git reset --hard` by default. It creates a safety branch for the previous HEAD and checkpoints dirty files first. It stops before reset if Git cannot create the safety branch. A hard rewind checks for ignored files that the target would overwrite. Move those files aside before retrying. Untracked files hidden by `status.showUntrackedFiles=no` still count as changes. The staged/unstaged split is not restored. Ignored files are outside the snapshot.
 
 ### When to start the server
@@ -437,7 +445,16 @@ npm run demo
 
 在项目根目录执行 [本地检查点示例](#local-checkpoints)。**先存快照，再让 AI 修改**。创建快照时，HEAD 和暂存区保持原样。同一文件如果有暂存后又改过的内容，快照保存的是工作区中的最终版本。未忽略的新文件也会被收录，请先检查敏感文件。
 
-只想取回一个文件，可以先用 `git show` 检查，再用 `git restore` 恢复。整仓 `rewind` 默认执行 `git reset --hard`，会移动当前分支，并把快照中的新文件纳入 Git 跟踪。无法创建安全分支时，回退会在重置前停止。即使配置了 `status.showUntrackedFiles=no`，未忽略的新文件仍会触发保护快照。硬回退若会覆盖被忽略的文件，会先停止，请移走冲突文件后再试。快照不包含被忽略的文件，也不会恢复原来的暂存分界。
+假设同一个文件里，AI 改好了日志，却改坏了解析逻辑。把检查点的 `commit_sha` 赋给 `CP`，将下面的路径换成自己的已跟踪文件。先检查差异，另存想保留的新内容，再按块选择。
+
+```bash
+git diff "$CP" -- src/parser.js
+git restore --patch --source="$CP" --worktree -- src/parser.js
+```
+
+遇到改坏的解析逻辑，按 `y` 从快照还原这一块。遇到有用的日志改动，按 `n` 保留当前内容。如果两处改动在同一块，Git 提供 `s` 时可以尝试拆分。拆不开先跳过。这种操作保留暂存内容和 HEAD。
+
+整仓 `rewind` 默认执行 `git reset --hard`，会移动当前分支，并把快照中的新文件纳入 Git 跟踪。无法创建安全分支时，回退会在重置前停止。即使配置了 `status.showUntrackedFiles=no`，未忽略的新文件仍会触发保护快照。硬回退若会覆盖被忽略的文件，会先停止，请移走冲突文件后再试。快照不包含被忽略的文件，也不会恢复原来的暂存分界。
 
 ### 启动自托管服务
 
